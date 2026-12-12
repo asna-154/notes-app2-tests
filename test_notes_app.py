@@ -10,11 +10,11 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 # ---------- helper functions ----------
 
-def wait_for(driver, by, value, timeout=10):
+def wait_for(driver, by, value, timeout=15):
     return WebDriverWait(driver, timeout).until(EC.visibility_of_element_located((by, value)))
 
 
-def flash_text(driver, kind, expected, timeout=10):
+def flash_text(driver, kind, expected, timeout=15):
     """Wait until the flash message (kind = 'error' or 'success') contains the expected text,
     then return its text. Waiting for the exact text avoids reading a message from the previous page."""
     try:
@@ -27,12 +27,19 @@ def flash_text(driver, kind, expected, timeout=10):
     return elements[0].text if elements else ""
 
 
+def wait_for_server_response(driver, css, timeout=15):
+    """After clicking a submit button, wait until the server's reply page has loaded
+    (shown by a flash message or the welcome heading) before doing anything else."""
+    WebDriverWait(driver, timeout).until(lambda d: d.find_elements(By.CSS_SELECTOR, css))
+
+
 def register(driver, base_url, username, password, confirm=None):
     driver.get(f"{base_url}/register")
     driver.find_element(By.ID, "username").send_keys(username)
     driver.find_element(By.ID, "password").send_keys(password)
     driver.find_element(By.ID, "confirm_password").send_keys(password if confirm is None else confirm)
     driver.find_element(By.ID, "register-btn").click()
+    wait_for_server_response(driver, ".flash")
 
 
 def login(driver, base_url, username, password):
@@ -40,6 +47,7 @@ def login(driver, base_url, username, password):
     driver.find_element(By.ID, "username").send_keys(username)
     driver.find_element(By.ID, "password").send_keys(password)
     driver.find_element(By.ID, "login-btn").click()
+    wait_for_server_response(driver, ".flash, #welcome")
 
 
 def register_and_login(driver, base_url, username, password):
